@@ -1,3 +1,13 @@
+/* Standalone Runtime Shim (renk-studyosu) — zero-backend, zero-login, localStorage-only via VibeRuntime */
+window.__VIBE_STANDALONE__ = true;
+window.__VIBE_APP_ID__ = "renk-studyosu";
+if (typeof window.isLoggedIn !== 'function') window.isLoggedIn = function () { return false; };
+if (typeof window.getCurrentUser !== 'function') window.getCurrentUser = function () { return null; };
+if (typeof window.syncAppUserData !== 'function') window.syncAppUserData = async function () { return null; };
+if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async function (aid, k, v) {
+  return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
+};
+
 function safeCopyToClipboard(text, msg) {
   if (window.copyToClipboard) {
     window.copyToClipboard(text, msg);
@@ -5,7 +15,7 @@ function safeCopyToClipboard(text, msg) {
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      if (window.showToast) window.showToast('✓ ' + (msg || 'Panoya kopyalandı!'));
+      if (window.showToast) window.showToast('' + (msg || 'Panoya kopyalandı!'));
     }).catch(() => fallbackExecCopy(text, msg));
   } else {
     fallbackExecCopy(text, msg);
@@ -20,7 +30,7 @@ function fallbackExecCopy(text, msg) {
   ta.select();
   try {
     document.execCommand('copy');
-    if (window.showToast) window.showToast('✓ ' + (msg || 'Panoya kopyalandı!'));
+    if (window.showToast) window.showToast('' + (msg || 'Panoya kopyalandı!'));
   } catch(e) {
     if (window.showToast) window.showToast('Kopyalama başarısız');
   }
@@ -68,31 +78,9 @@ let currentColors = [];
           container.classList.add('hidden');
 
           try {
-            // Standalone: The Color API doğrudan (CORS-açık), girdi temizleme istemci tarafında
-            const rawHex = (hexRaw || 'FA520F').trim().replace('#', '').toUpperCase().slice(0, 6);
-            const cleanHex = /^[0-9A-F]{3,6}$/.test(rawHex) ? rawHex : 'FA520F';
-            const validModes = ['monochrome', 'monochrome-dark', 'monochrome-light', 'analogic', 'complement', 'analogic-complement', 'triad', 'quad'];
-            const cleanMode = validModes.includes(mode) ? mode : 'analogic';
-
-            const res = await fetch(`https://www.thecolorapi.com/scheme?hex=${cleanHex}&mode=${cleanMode}&count=5`);
-            if (!res.ok) throw new Error('Renk servisi yanıt vermedi (HTTP ' + res.status + ')');
-            const raw = await res.json();
-
-            const colors = (raw.colors || []).map(c => ({
-              hex: (c.hex && c.hex.value) || '#000000',
-              cleanHex: (c.hex && c.hex.clean) || '000000',
-              rgb: (c.rgb && c.rgb.value) || 'rgb(0,0,0)',
-              hsl: (c.hsl && c.hsl.value) || 'hsl(0,0%,0%)',
-              name: (c.name && c.name.value) || 'Renk',
-              contrastText: (c.contrast && c.contrast.value) || '#ffffff'
-            }));
-
-            const data = {
-              success: true,
-              mode: cleanMode,
-              seedHex: '#' + cleanHex,
-              colors
-            };
+            const res = await fetch(`/api/renk/scheme?hex=${encodeURIComponent(hexRaw)}&mode=${encodeURIComponent(mode)}`);
+            const data = await res.json();
+            if (!data.success) throw new Error(data.error);
 
             currentColors = data.colors || [];
             loading.classList.add('hidden');
@@ -227,13 +215,13 @@ let currentColors = [];
           const code = document.getElementById('code-output').innerText;
           navigator.clipboard.writeText(code);
           const btn = document.getElementById('btn-copy-code');
-          btn.innerText = '✓ Kopyalandı!';
-          setTimeout(() => btn.innerHTML = '<span>📋</span> Kopyala', 2000);
+          btn.innerText = 'Kopyalandı!';
+          setTimeout(() => btn.innerHTML = '<span><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span> Kopyala', 2000);
         }
 
         function copyText(txt) {
           navigator.clipboard.writeText(txt);
-          alert(`"✓ ${txt}" panoya kopyalandı!`);
+          alert(`"${txt}" panoya kopyalandı!`);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
