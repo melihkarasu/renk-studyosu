@@ -8,6 +8,16 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
   return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
 };
 
+// XSS Prevention: HTML escape utility
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function safeCopyToClipboard(text, msg) {
   if (window.copyToClipboard) {
     window.copyToClipboard(text, msg);
@@ -90,7 +100,7 @@ let currentColors = [];
             updateContrastAnalysis(data.seedHex);
             updateCodeExport();
           } catch(err) {
-            loading.innerHTML = '<span class="text-rose-500 font-medium text-sm">Renk paleti oluşturulamadı: ' + err.message + '</span>';
+            loading.innerHTML.textContent = "İşlem başarısız: " + err.message;
           }
         }
 
@@ -100,7 +110,7 @@ let currentColors = [];
             <div class="rounded-xl bg-white border border-mistral-hairline overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group">
               <!-- Renk Şeridi -->
               <div 
-                onclick="copyText('${c.hex}')" 
+                data-vibe-onclick="copyText|t:${c.hex} 
                 class="h-36 sm:h-44 w-full cursor-pointer relative p-3 flex flex-col justify-between transition-transform duration-200 group-hover:scale-[1.02]" 
                 style="background-color: ${c.hex}; color: ${c.contrastText};">
                 <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-black/20 backdrop-blur w-fit">
@@ -116,7 +126,7 @@ let currentColors = [];
                 <h4 class="font-bold text-xs font-editorial text-mistral-ink truncate" title="${c.name}">${c.name}</h4>
                 <div class="flex items-center justify-between font-mono text-[11px] font-bold text-mistral-ink">
                   <span>${c.hex}</span>
-                  <button onclick="copyText('${c.hex}')" class="text-mistral-orange hover:underline text-[10px]">Kopyala</button>
+                  <button data-vibe-onclick="copyText|t:${c.hex} class="text-mistral-orange hover:underline text-[10px]">Kopyala</button>
                 </div>
                 <div class="text-[10px] text-mistral-stone font-mono truncate">
                   ${c.rgb}
@@ -227,3 +237,4 @@ let currentColors = [];
         document.addEventListener('DOMContentLoaded', () => {
           generatePalette();
         });
+window.copyText = copyText;
